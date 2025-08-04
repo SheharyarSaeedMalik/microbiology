@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="oxide-device-width, initial-scale=1.0">
+    <title>Microbiology Quiz Game</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #ff6f61, #de64a7, #6b728e);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+            background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+            background-position: center;
+            background-size: cover;
+            background-blend-mode: overlay;
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .quiz-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            color: #ffeb3b;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .question-counter {
+            font-size: 1em;
+            color: #e0f7fa;
+            margin-bottom: 10px;
+        }
+
+        .question {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            color: #ff0000;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            background: #0288d1;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+            color: #fff;
+            font-size: 1em;
+        }
+
+        .option:hover {
+            background: #0277bd;
+            transform: scale(1.05);
+        }
+
+        .option.correct {
+            background: #2ecc71;
+            animation: correct 0.5s;
+        }
+
+        .option.wrong {
+            background: #d32f2f;
+            animation: wrong 0.5s;
+        }
+
+        @keyframes correct {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes wrong {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            display: none;
+        }
+
+        #fireworks {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+            z-index: 0;
+        }
+
+        .firework {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #ffeb3b;
+            border-radius: 50%;
+            animation: firework 1s ease-out forwards;
+        }
+
+        @keyframes firework {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        #graffiti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: none;
+            z-index: 0;
+        }
+
+        .graffiti-burst {
+            position: absolute;
+            font-size: 2em;
+            font-weight: bold;
+            font-family: 'Impact', sans-serif;
+            color: hsl(var(--hue), 100%, 50%);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            animation: graffiti 3s ease-out forwards;
+        }
+
+        @keyframes graffiti {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+
+        #next-btn, #restart-btn {
+            background: #ffca28;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 1em;
+            transition: background 0.3s;
+            display: none;
+        }
+
+        #next-btn:hover, #restart-btn:hover {
+            background: #ffb300;
+        }
+
+        #final-score {
+            display: none;
+            margin-top: 20px;
+            font-size: 1.5em;
+            color: #ffeb3b;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .celebration {
+            animation: celebrate 1s ease-in-out;
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas-container">
+        <canvas id="background"></canvas>
+    </div>
+    <div class="quiz-container">
+        <h1>Microbiology Quiz</h1>
+        <div class="question-counter" id="question-counter"></div>
+        <div class="question" id="question"></div>
+        <div class="options" id="options"></div>
+        <div id="result"></div>
+        <button id="next-btn">Next Question</button>
+        <button id="restart-btn">Restart Quiz</button>
+        <div id="final-score"></div>
+    </div>
+    <div id="fireworks"></div>
+    <div id="graffiti"></div>
+
+    <script>
+        const canvas = document.getElementById('background');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        function drawBackground() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < 100; i++) {
+                ctx.beginPath();
+                ctx.arc(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    Math.random() * 3,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.5})`;
+                ctx.fill();
+            }
+            requestAnimationFrame(drawBackground);
+        }
+        drawBackground();
+
+        const questions = [
+            {
+                question: "What are microorganisms?",
+                options: [
+                    "Large multicellular organisms",
+                    "Minute living organisms, usually microscopic",
+                    "Non-living particles",
+                    "Chemical compounds"
+                ],
+                answer: "Minute living organisms, usually microscopic"
+            },
+            {
+                question: "Which of these is NOT a type of microorganism?",
+                options: ["Viruses", "Bacteria", "Fungi", "Mammals"],
+                answer: "Mammals"
+            },
+            {
+                question: "What shape are Bacilli bacteria?",
+                options: ["Spherical", "Rod-shaped", "Comma-shaped", "Spring-like"],
+                answer: "Rod-shaped"
+            },
+            {
+                question: "How are Staphylococci arranged?",
+                options: ["In chains", "In pairs", "Like a bunch of grapes", "Singly"],
+                answer: "Like a bunch of grapes"
+            },
+            {
+                question: "Which bacteria require oxygen for survival?",
+                options: ["Aerobes", "Anaerobes", "Facultative", "Strict bacteria"],
+                answer: "Aerobes"
+            },
+            {
+                question: "What is the ability of a pathogen to cause disease called?",
+                options: ["Infection", "Pathogenicity", "Cultivability", "Motility"],
+                answer: "Pathogenicity"
+            },
+            {
+                question: "Which Gram-positive bacteria causes pneumonia and bronchitis?",
+                options: [
+                    "Staphylococcus aureus",
+                    "Streptococcus pneumoniae",
+                    "Enterococcus",
+                    "Streptococcus pyogenes"
+                ],
+                answer: "Streptococcus pneumoniae"
+            },
+            {
+                question: "Which Gram-negative bacteria is associated with gonorrhea?",
+                options: [
+                    "Moraxella catarrhalis",
+                    "Neisseria gonorrhea",
+                    "Escherichia coli",
+                    "Klebsiella pneumoniae"
+                ],
+                answer: "Neisseria gonorrhea"
+            },
+            {
+                question: "What is a hospital-acquired infection called?",
+                options: [
+                    "Community Acquired Infection",
+                    "Opportunistic Infection",
+                    "Hospital Acquired Infection",
+                    "Mixed Infection"
+                ],
+                answer: "Hospital Acquired Infection"
+            },
+            {
+                question: "Which antibiotics kill bacteria outright?",
+                options: [
+                    "Bacteriostatic",
+                    "Bactericidal",
+                    "Broad Spectrum",
+                    "Narrow Spectrum"
+                ],
+                answer: "Bactericidal"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        const totalQuestions = questions.length;
+        const questionEl = document.getElementById('question');
+        const questionCounterEl = document.getElementById('question-counter');
+        const optionsEl = document.getElementById('options');
+        const resultEl = document.getElementById('result');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const finalScoreEl = document.getElementById('final-score');
+        const fireworksEl = document.getElementById('fireworks');
+        const graffitiEl = document.getElementById('graffiti');
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            questionCounterEl.textContent = `Question ${currentQuestion + 1} of ${totalQuestions}`;
+            questionEl.textContent = q.question;
+            optionsEl.innerHTML = '';
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('div');
+                btn.classList.add('option');
+                btn.textContent = option;
+                btn.addEventListener('click', () => checkAnswer(option));
+                optionsEl.appendChild(btn);
+            });
+            resultEl.style.display = 'none';
+            nextBtn.style.display = 'none';
+        }
+
+        function checkAnswer(selected) {
+            const q = questions[currentQuestion];
+            const options = optionsEl.children;
+            for (let i = 0; i < options.length; i++) {
+                options[i].style.pointerEvents = 'none';
+                if (options[i].textContent === q.answer) {
+                    options[i].classList.add('correct');
+                }
+                if (options[i].textContent === selected && selected !== q.answer) {
+                    options[i].classList.add('wrong');
+                }
+            }
+
+            if (selected === q.answer) {
+                score++;
+                resultEl.textContent = 'Correct!';
+                resultEl.style.color = '#2ecc71';
+                showFireworks();
+            } else {
+                resultEl.textContent = 'Sorry, wrong answer!';
+                resultEl.style.color = '#d32f2f';
+            }
+            resultEl.style.display = 'block';
+            nextBtn.style.display = 'block';
+        }
+
+        function showFireworks() {
+            fireworksEl.style.display = 'block';
+            for (let i = 0; i < 20; i++) {
+                const firework = document.createElement('div');
+                firework.classList.add('firework');
+                firework.style.left = `${Math.random() * 100}%`;
+                firework.style.top = `${Math.random() * 100}%`;
+                firework.style.background = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                fireworksEl.appendChild(firework);
+                setTimeout(() => firework.remove(), 1000);
+            }
+            setTimeout(() => fireworksEl.style.display = 'none', 1000);
+        }
+
+        function showGraffiti() {
+            graffitiEl.style.display = 'block';
+            const words = ['Awesome!', 'Great Job!', 'You Rock!', 'Super!', 'Well Done!'];
+            let burstCount = 0;
+            const maxBursts = 20;
+
+            function createBurst() {
+                if (burstCount >= maxBursts) {
+                    graffitiEl.style.display = 'none';
+                    return;
+                }
+                const graffiti = document.createElement('div');
+                graffiti.classList.add('graffiti-burst');
+                graffiti.textContent = words[Math.floor(Math.random() * words.length)];
+                graffiti.style.left = `${Math.random() * 100}%`;
+                graffiti.style.top = `${Math.random() * 100}%`;
+                graffiti.style.setProperty('--hue', Math.random() * 360);
+                graffitiEl.appendChild(graffiti);
+                setTimeout(() => graffiti.remove(), 3000);
+                burstCount++;
+                setTimeout(createBurst, 300);
+            }
+            createBurst();
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentQuestion++;
+            if (currentQuestion < totalQuestions) {
+                loadQuestion();
+            } else {
+                showFinalScore();
+            }
+        });
+
+        restartBtn.addEventListener('click', () => {
+            currentQuestion = 0;
+            score = 0;
+            restartBtn.style.display = 'none';
+            finalScoreEl.style.display = 'none';
+            questionEl.style.display = 'block';
+            questionCounterEl.style.display = 'block';
+            optionsEl.style.display = 'flex';
+            loadQuestion();
+        });
+
+        function showFinalScore() {
+            questionCounterEl.style.display = 'none';
+            questionEl.style.display = 'none';
+            optionsEl.style.display = 'none';
+            resultEl.style.display = 'none';
+            nextBtn.style.display = 'none';
+            if (score >= 5) {
+                finalScoreEl.textContent = `Congratulations! You passed with ${score}/${totalQuestions}!`;
+                finalScoreEl.classList.add('celebration');
+                showGraffiti();
+                showFireworks();
+            } else {
+                finalScoreEl.textContent = `Your Score: ${score}/${totalQuestions}. Try again!`;
+            }
+            finalScoreEl.style.display = 'block';
+            restartBtn.style.display = 'block';
+        }
+
+        loadQuestion();
+    </script>
+</body>
+</html>
